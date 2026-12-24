@@ -7,7 +7,6 @@
 <meta name="description" content="Школа Дела. Дизайн — портфолио и услуги">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23000000%27/%3E%3Cpath d=%27M16 3C18 10 22 14 29 16C22 18 18 22 16 29C14 22 10 18 3 16C10 14 14 10 16 3Z%27 fill=%27%23ffffff%27/%3E%3C/svg%3E">
 <title>Школа Дела. Дизайн — портфолио</title>
-<link rel="preload" as="image" href="slides/slide-01.webp">
 <style>
 :root{color-scheme:dark;--bar:38px;--gap:12px;--fit-width:100vw;--muted:#a2a2a2;--safe-bottom:env(safe-area-inset-bottom,0px)}
 *,*::before,*::after{box-sizing:border-box}
@@ -24,7 +23,8 @@ button:disabled{opacity:.3;cursor:default}
 .slide-card img.slide-img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .slide-img:not(.ready){visibility:hidden}
 .load-overlay{position:absolute;inset:0;z-index:4;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;padding:12px}
-.load-spinner{width:22px;height:22px;border:2px solid #353535;border-top-color:#fff;border-radius:50%;animation:spin .85s linear infinite}
+.load-spinner{width:22px;height:22px;border:2px solid #353535;border-top-color:#fff;border-radius:50%}
+.slide-card.is-visible .load-spinner{animation:spin .85s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .load-message{font-size:clamp(12px,1.35vw,15px);font-weight:400;color:#e0e0e0;line-height:1.4;margin:0}
 .retry{font-size:12px;border:1px solid #555;border-radius:4px;padding:6px 10px;color:#fff}
@@ -44,11 +44,18 @@ button:disabled{opacity:.3;cursor:default}
 .present-only{display:none}
 .presentation .present-only{display:inline-grid}
 .presentation .viewport{overflow:hidden;touch-action:pan-y}
-.presentation .deck{height:100%;min-height:0;justify-content:center;gap:0;padding:0}
-.presentation .slide-card:not(.current){display:none}
+.presentation .deck{position:relative;height:100%;min-height:0;justify-content:center;gap:0;padding:0}
+.presentation .slide-card:not(.current):not(.transition-out){display:none}
+.presentation .slide-card.current{z-index:2}
+.presentation .slide-card.transition-out{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1;pointer-events:none}
+.presentation .slide-card.transition-in{animation:slide-in .24s cubic-bezier(.22,.61,.36,1) both}
+.presentation .slide-img.image-in{animation:image-in .20s ease-out both}
+@keyframes slide-in{from{opacity:0;transform:translateX(var(--shift,0px))}to{opacity:1;transform:translateX(0)}}
+@keyframes image-in{from{opacity:0}to{opacity:1}}
 .presentation .progress-fill{transition:none}
 dialog{color:#fff;background:#080808;border:1px solid #373737;padding:0;border-radius:7px;width:min(1040px,calc(100% - 28px));max-height:calc(100% - 28px);box-shadow:0 28px 100px #0009;overflow:auto}
 dialog::backdrop{background:#000e}
+.fallback-dialog[open]{display:block;position:fixed;z-index:30;inset:0;margin:auto;box-shadow:0 0 0 100vmax #000e}
 .gallery-head{position:sticky;top:0;z-index:5;background:#080808;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #262626}
 .gallery-head h2{margin:0;font-size:15px;font-weight:500}
 .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px;gap:12px}
@@ -61,7 +68,7 @@ dialog::backdrop{background:#000e}
 .thumb:hover{background:#171717}
 @media(max-width:760px),(pointer:coarse){:root{--bar:44px;--gap:8px}.btn{height:36px;min-width:36px}.count{min-width:58px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:8px}.gallery-head{padding:10px 12px}}
 @media(orientation:landscape) and (max-height:500px){:root{--bar:36px;--gap:8px}.btn{height:30px;min-width:34px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.load-spinner{animation:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.slide-card.is-visible .load-spinner,.presentation .slide-card.transition-in,.presentation .slide-img.image-in{animation:none!important}}
 </style>
 </head>
 <body>
@@ -229,16 +236,41 @@ const $=id=>document.getElementById(id);
 const viewer=$("viewer"),viewport=$("viewport"),deck=$("deck"),dialog=$("gallery-dialog"),gallery=$("gallery");
 const num=n=>String(n).padStart(2,"0");
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const path=(i,hi=false)=>"slides/"+slides[i].file+(hi?"-4k":"")+".webp";
-const thumb=i=>"thumbs/"+slides[i].file+".webp";
+// Version the repaired image so existing visitors cannot retain the old cached logo.
+const path=(i,hi=false)=>"slides/"+slides[i].file+(hi?"-4k":"")+".webp"+(i===1?"?v=2":"");
+const thumb=i=>"thumbs/"+slides[i].file+".webp"+(i===1?"?v=2":"");
 const cards=[];
-let active=0,presenting=false,frame=0,swipe=null,initializing=true,focusBeforeGallery=null,pinnedJump=null,lastFit=0,lastWidth=0;
-function decodeImage(img){
- if(typeof img.decode==="function")return img.decode();
- if(img.complete)return img.naturalWidth>0?Promise.resolve():Promise.reject(new Error("Image load failed"));
- return new Promise((resolve,reject)=>{
-  img.addEventListener("load",resolve,{once:true});img.addEventListener("error",reject,{once:true});
+let active=0,presenting=false,frame=0,swipe=null,initializing=true,focusBeforeGallery=null,pinnedJump=null,lastFit=0,lastWidth=0,lastActive=-1;
+const ua=navigator.userAgent||"",iOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const webkit=iOS||(/AppleWebKit/.test(ua)&&!/Chrome|Chromium|Edg|OPR|SamsungBrowser/.test(ua));
+const maxInflight=webkit?1:2, prefAhead=webkit?1:2, retainRadius=webkit?2:3;
+const inflight=new Map();
+let hdJob=null,hdTimer=0,hdGeneration=0,transitionTimer=0,transitionTarget=-1,transitionOld=-1,firstReady=false,visibleNow=[];
+const reduceMotion=()=>typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Wait for the reliable load/error events first. Decode is only a bounded optimization,
+// never a condition that can block a customer on a permanently spinning loader.
+function imageTask(img,url,decodeBudget=webkit?180:350){
+ let cancel,settled=false,didLoad=false,networkTimer=0,decodeTimer=0;
+ const promise=new Promise((resolve,reject)=>{
+  function cleanup(){clearTimeout(networkTimer);clearTimeout(decodeTimer);img.removeEventListener("load",loaded);img.removeEventListener("error",failed)}
+  function finish(ok,err){if(settled)return;settled=true;cleanup();ok?resolve(img):reject(err||new Error("Image load failed"))}
+  function loaded(){
+   if(settled||didLoad)return;didLoad=true;
+   clearTimeout(networkTimer);img.removeEventListener("load",loaded);img.removeEventListener("error",failed);
+   if(!img.naturalWidth){finish(false);return}
+   // A successful load with natural dimensions is sufficient if decode() is slow or rejects.
+   if(!decodeBudget||typeof img.decode!=="function"){finish(true);return}
+   decodeTimer=setTimeout(()=>finish(true),decodeBudget);
+   try{Promise.resolve(img.decode()).then(()=>finish(true),()=>finish(true))}catch{finish(true)}
+  }
+  function failed(){finish(false)}
+  cancel=()=>{finish(false,new Error("Cancelled"));img.removeAttribute("src")};
+  img.addEventListener("load",loaded);img.addEventListener("error",failed);
+  networkTimer=setTimeout(()=>{finish(false,new Error("Image loading timed out"));img.removeAttribute("src")},25000);
+  img.src=url;
+  if(img.complete&&img.naturalWidth)Promise.resolve().then(loaded);
  });
+ return {promise,cancel:()=>{if(!settled)cancel()}};
 }
 function build(){
  slides.forEach((s,i)=>{
@@ -250,8 +282,8 @@ function build(){
   const message=document.createElement("p");message.className="load-message";message.textContent="Слайд загружается, подождите.";message.setAttribute("role","status");
   const retry=document.createElement("button");retry.className="retry";retry.hidden=true;retry.textContent="Повторить загрузку";
   loading.append(spinner,message,retry);card.append(hotspots,loading);deck.append(card);
-  const item={card,hotspots,loading,spinner,message,retry,state:"idle",fhd:null,hd:null,hdPending:null,token:0,hdToken:0,display:null};
-  cards.push(item);retry.addEventListener("click",()=>load(i,"high",true));
+  const item={card,hotspots,loading,spinner,message,retry,state:"idle",fhd:null,hd:null,token:0,display:null,hdFailed:false};
+  cards.push(item);retry.addEventListener("click",()=>{item.state="idle";item.loading.hidden=false;item.spinner.hidden=false;item.retry.hidden=true;item.message.textContent="Слайд загружается, подождите.";schedule()});
  });
 }
 function links(i){
@@ -273,37 +305,81 @@ function showImage(o,im){
  if(o.display)o.display.replaceWith(im);else o.card.prepend(im);
  o.display=im;
 }
-function load(i,priority="auto",retry=false){
- if(i<0||i>=cards.length)return;
- const o=cards[i];
- if(o.state==="ready"||o.state==="loading"){if(o.state==="loading"&&priority==="high"&&o.fhd)o.fhd.fetchPriority="high";return}
- if(o.state==="error"&&!retry)return;
+function stopFHD(i){
+ const job=inflight.get(i);if(!job)return;
+ inflight.delete(i);const o=cards[i];++o.token;o.state="idle";o.fhd=null;
+ job.cancel();
+}
+function load(i,priority="auto"){
+ if(i<0||i>=cards.length||inflight.size>=maxInflight||(webkit&&hdJob))return;
+ const o=cards[i];if(o.state!=="idle")return;
  const token=++o.token;o.state="loading";o.loading.hidden=false;o.spinner.hidden=false;o.retry.hidden=true;
  o.message.textContent="Слайд загружается, подождите.";
- const im=imageFor(i,false,priority);o.fhd=im;im.src=path(i);
- decodeImage(im).then(()=>{
+ const im=imageFor(i,false,priority);o.fhd=im;
+ // Prefetching never forces a decode of a large offscreen image on WebKit.
+ const task=imageTask(im,path(i),priority==="low"?(webkit?0:100):(webkit?180:350));inflight.set(i,task);
+ task.promise.then(()=>{
   if(token!==o.token)return;
-  o.state="ready";showImage(o,im);links(i);o.loading.hidden=true;schedule();
+  inflight.delete(i);o.state="ready";showImage(o,im);links(i);o.loading.hidden=true;
+  if(i===active)firstReady=true;
+  if(presenting&&i===active&&transitionTarget===i&&!reduceMotion()){
+   im.classList.add("image-in");setTimeout(()=>im.classList.remove("image-in"),260);transitionTarget=-1;
+  }
+  schedule();
  }).catch(()=>{
   if(token!==o.token)return;
-  o.state="error";o.fhd=null;o.spinner.hidden=true;o.message.textContent="Не удалось загрузить слайд.";o.retry.hidden=false;
+  inflight.delete(i);o.state="error";o.fhd=null;o.spinner.hidden=true;o.message.textContent="Не удалось загрузить слайд.";o.retry.hidden=false;
+  schedule();
  });
 }
-function upgrade(i){
- const o=cards[i];
- if(o.state!=="ready"||o.hdPending||o.hd||o.card.getBoundingClientRect().width*(window.devicePixelRatio||1)<=1920)return;
- const im=imageFor(i,true,"low"),token=++o.hdToken;o.hdPending=im;im.src=path(i,true);
- decodeImage(im).then(()=>{
-  if(token!==o.hdToken)return;
-  o.hdPending=null;
-  if(!visibleIndices().includes(i))return;
-  o.hd=im;showImage(o,im);
- }).catch(()=>{if(token===o.hdToken){o.hdPending=null;o.hdFailed=true}});
+function evict(i){
+ const o=cards[i];if(o.state!=="ready")return;
+ if(o.display)o.display.remove();
+ o.fhd=null;o.hd=null;o.display=null;o.state="idle";o.hotspots.replaceChildren();
+ o.loading.hidden=false;o.spinner.hidden=false;o.retry.hidden=true;o.message.textContent="Слайд загружается, подождите.";
+}
+function cancelHD(){
+ ++hdGeneration;clearTimeout(hdTimer);hdTimer=0;
+ if(hdJob){const job=hdJob;hdJob=null;job.task.cancel();}
 }
 function releaseHD(i){
- const o=cards[i];
- if(o.hd){if(o.fhd)showImage(o,o.fhd);o.hd=null;}
- if(o.hdPending){++o.hdToken;o.hdPending=null;}
+ const o=cards[i];if(!o.hd)return;
+ if(o.fhd)showImage(o,o.fhd);o.hd=null;
+}
+function considerHD(){
+ if(document.hidden||inflight.size||hdJob||hdTimer||transitionTimer||!firstReady)return;
+ const i=active,o=cards[i];
+ if(o.state!=="ready"||o.hd||o.hdFailed||o.card.getBoundingClientRect().width*(window.devicePixelRatio||1)<=1920)return;
+ const version=hdGeneration;
+ hdTimer=setTimeout(()=>{
+  hdTimer=0;
+  if(version!==hdGeneration||i!==active||document.hidden||inflight.size||transitionTimer){schedule();return}
+  // Only one 4K frame is resident, and only after the primary images finish.
+  const im=imageFor(i,true,"low"),task=imageTask(im,path(i,true),webkit?160:300);
+  hdJob={i,task};task.promise.then(()=>{
+   if(!hdJob||hdJob.task!==task)return;hdJob=null;
+   if(i!==active||document.hidden){schedule();return}
+   o.hd=im;showImage(o,im);schedule();
+  }).catch(()=>{
+   if(!hdJob||hdJob.task!==task)return;hdJob=null;o.hdFailed=true;schedule();
+  });
+ },webkit?450:220);
+}
+function cleanTransition(){
+ clearTimeout(transitionTimer);transitionTimer=0;
+ if(transitionOld>=0)cards[transitionOld].card.classList.remove("transition-out");
+ for(let i=0;i<cards.length;i++)cards[i].card.classList.remove("transition-in");
+ transitionOld=-1;transitionTarget=-1;
+}
+function startTransition(from,to){
+ cleanTransition();
+ if(!presenting||from===to||reduceMotion())return;
+ const old=cards[from],next=cards[to];
+ if(next.state!=="ready"){transitionTarget=to;return}
+ if(old.state==="ready"){transitionOld=from;old.card.classList.add("transition-out");}
+ next.card.style.setProperty("--shift",to>from?"10px":"-10px");
+ next.card.classList.add("transition-in");
+ transitionTimer=setTimeout(()=>{cleanTransition();schedule()},270);
 }
 function visibleIndices(){
  if(presenting)return [active];
@@ -321,7 +397,10 @@ function findActive(visible){
 function setHash(i){const hash="#slide-"+(i+1);if(location.hash!==hash)try{history.replaceState(null,"",hash)}catch{}}
 function readHash(){const m=location.hash.match(/^#(?:slide-)?(\d+)$/);return m?clamp(Number(m[1])-1,0,slides.length-1):0}
 function setActive(i,writeHash=true){
- i=clamp(i,0,slides.length-1);active=i;
+ i=clamp(i,0,slides.length-1);
+ if(i===lastActive){if(writeHash)setHash(i);return}
+ const old=active;active=i;lastActive=i;
+ if(old!==i){cancelHD();if(old!==transitionOld)releaseHD(old)}
  for(let n=0;n<cards.length;n++)cards[n].card.classList.toggle("current",n===i);
  $("counter").textContent=num(i+1)+" / "+num(slides.length);
  $("prev").disabled=i===0;$("next").disabled=i===slides.length-1;
@@ -331,48 +410,77 @@ function setActive(i,writeHash=true){
  for(const b of gallery.children)b.setAttribute("aria-current",Number(b.dataset.i)===i?"true":"false");
 }
 function update(){
- frame=0;if(initializing)return;
+ frame=0;if(initializing||document.hidden)return;
  const visible=visibleIndices();
  if(!presenting&&visible.length)setActive(findActive(visible));
  const near=new Set(visible.length?visible:[active]);
- for(const i of near)load(i,i===active?"high":"auto");
- const first=Math.min(...near),last=Math.max(...near);
- for(let i=last+1;i<=last+2;i++)load(i,"low");
- load(first-1,"low");
- for(const i of near){if(!cards[i].hdFailed)upgrade(i);}
- for(let i=0;i<cards.length;i++)if(i<first-1||i>last+1)releaseHD(i);
+ visibleNow=[...near];const first=Math.min(...near),last=Math.max(...near);
+ const desired=new Set([active,...near]);
+ // Until the cover arrives, don't compete with it for network/decoding.
+ if(cards[active].state==="ready"||cards[active].state==="error")firstReady=true;
+ if(firstReady){
+  for(let i=last+1;i<=Math.min(last+prefAhead,cards.length-1);i++)desired.add(i);
+  if(first>0)desired.add(first-1);
+ }
+ const visibleSet=new Set(visibleNow);
+ for(let i=0;i<cards.length;i++){
+  cards[i].card.classList.toggle("is-visible",visibleSet.has(i)||i===transitionOld);
+  if(i!==active&&i!==transitionOld)releaseHD(i);
+  if((i<first-retainRadius||i>last+retainRadius)&&i!==transitionOld)evict(i);
+ }
+ for(const i of [...inflight.keys()])if(!desired.has(i))stopFHD(i);
+ // A rapid jump outranks an off-screen prefetch, especially with only one WebKit slot.
+ if(cards[active].state==="idle"&&inflight.size>=maxInflight){
+  for(const i of [...inflight.keys()])if(!near.has(i)||i!==active){stopFHD(i);break}
+ }
+ if(hdJob&&cards[active].state!=="ready")cancelHD();
+ if(cards[active].state==="idle")load(active,"high");
+ if(firstReady){
+  for(const i of near)if(i!==active)load(i,"auto");
+  for(const i of desired)if(!near.has(i))load(i,"low");
+ }
+ considerHD();
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(update)}
 function resize(){
  const fit=Math.floor(viewport.clientHeight*16/9),width=viewport.clientWidth;
- const changed=fit!==lastFit||width!==lastWidth;lastFit=fit;lastWidth=width;
- if(fit>0)deck.style.setProperty("--fit-width",fit+"px");
- if(changed&&!initializing&&!presenting&&cards.length){
-  const top=cards[active].card.getBoundingClientRect().top-viewport.getBoundingClientRect().top;viewport.scrollTop+=top;pinnedJump={i:active,top:viewport.scrollTop};
+ const widthChanged=width!==lastWidth,changed=fit!==lastFit||widthChanged;
+ const canAnchor=changed&&!initializing&&!presenting&&cards.length&&lastFit>0;
+ const oldTop=canAnchor?cards[active].card.getBoundingClientRect().top-viewport.getBoundingClientRect().top:0;
+ lastFit=fit;lastWidth=width;
+ if(fit>0&&changed)deck.style.setProperty("--fit-width",fit+"px");
+ if(canAnchor){
+  const top=cards[active].card.getBoundingClientRect().top-viewport.getBoundingClientRect().top;
+  // Avoid snapping on small height-only changes as Safari's browser chrome moves.
+  viewport.scrollTop+=widthChanged?top:top-oldTop;
+  if(widthChanged||pinnedJump)pinnedJump={i:active,top:viewport.scrollTop};
  }
  schedule();
 }
 function jump(i,{writeHash=true}={}){
- i=clamp(i,0,slides.length-1);setActive(i,writeHash);
+ i=clamp(i,0,slides.length-1);
+ if(presenting&&i!==active)startTransition(active,i);
+ setActive(i,writeHash);
  if(!presenting){
   const t=cards[i].card.getBoundingClientRect(),v=viewport.getBoundingClientRect();
   viewport.scrollTop+=t.top-v.top;pinnedJump={i,top:viewport.scrollTop};
  }
- load(i,"high");schedule();
+ schedule();
 }
+function closeGallery(){if(typeof dialog.close==="function")dialog.close();else{dialog.removeAttribute("open");dialog.classList.remove("fallback-dialog");if(focusBeforeGallery?.isConnected)focusBeforeGallery.focus({preventScroll:true})}}
 function openGallery(){
  if(!gallery.children.length)slides.forEach((s,i)=>{
   const b=document.createElement("button");b.className="thumb";b.dataset.i=i;b.setAttribute("aria-label","Слайд "+(i+1)+": "+s.title);
   const img=new Image();img.loading="lazy";img.decoding="async";img.src=thumb(i);img.alt="";
   const c=document.createElement("div");c.className="caption";
   const n=document.createElement("b");n.textContent=num(i+1);const t=document.createElement("span");t.textContent=s.title;
-  c.append(n,t);b.append(img,c);b.addEventListener("click",()=>{dialog.close();jump(i);viewport.focus({preventScroll:true})});gallery.append(b);
+  c.append(n,t);b.append(img,c);b.addEventListener("click",()=>{closeGallery();jump(i);viewport.focus({preventScroll:true})});gallery.append(b);
  });
  for(const b of gallery.children)b.setAttribute("aria-current",Number(b.dataset.i)===active?"true":"false");
- focusBeforeGallery=document.activeElement;dialog.showModal();gallery.children[active]?.focus({preventScroll:true});gallery.children[active]?.scrollIntoView({block:"nearest"});
+ focusBeforeGallery=document.activeElement;if(typeof dialog.showModal==="function")dialog.showModal();else{dialog.setAttribute("open","");dialog.classList.add("fallback-dialog");}gallery.children[active]?.focus({preventScroll:true});gallery.children[active]?.scrollIntoView({block:"nearest"});
 }
 function setPresentation(on){
- if(on===presenting)return;presenting=on;
+ if(on===presenting)return;cleanTransition();cancelHD();presenting=on;
  viewer.classList.toggle("presentation",on);
  viewport.setAttribute("aria-label",on?"Режим презентации":"Презентация, вертикальная прокрутка");
  $("fullscreen").setAttribute("aria-label",on?"Вернуться к прокрутке":"Режим презентации");
@@ -391,14 +499,20 @@ async function togglePresentation(){
 }
 function fullscreenChange(){if(!nativeFullscreen()&&presenting)setPresentation(false);else resize()}
 $("prev").addEventListener("click",()=>jump(active-1));$("next").addEventListener("click",()=>jump(active+1));
-$("overview").addEventListener("click",openGallery);$("gallery-close").addEventListener("click",()=>dialog.close());
-dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener("close",()=>{if(focusBeforeGallery?.isConnected&&document.activeElement!==viewport)focusBeforeGallery.focus({preventScroll:true})});
+$("overview").addEventListener("click",openGallery);$("gallery-close").addEventListener("click",()=>closeGallery());
+dialog.addEventListener("click",e=>{if(e.target===dialog)closeGallery()});dialog.addEventListener("close",()=>{if(focusBeforeGallery?.isConnected&&document.activeElement!==viewport)focusBeforeGallery.focus({preventScroll:true})});
 $("fullscreen").addEventListener("click",togglePresentation);
 document.addEventListener("fullscreenchange",fullscreenChange);document.addEventListener("webkitfullscreenchange",fullscreenChange);
-viewport.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",resize,{passive:true});
+viewport.addEventListener("scroll",()=>{
+ // No UHD request while a fast scroll is changing the active frame.
+ if(hdTimer){clearTimeout(hdTimer);hdTimer=0}schedule();
+},{passive:true});window.addEventListener("resize",resize,{passive:true});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelHD();for(const i of [...inflight.keys()])if(i!==active)stopFHD(i)}else schedule()});
+window.addEventListener("pageshow",()=>{resize();schedule()});
 window.addEventListener("hashchange",()=>jump(readHash(),{writeHash:false}));
 document.addEventListener("keydown",e=>{
- if(dialog.open||e.ctrlKey||e.altKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(dialog.open||dialog.hasAttribute("open")){if(e.key==="Escape"&&typeof dialog.close!=="function"){e.preventDefault();closeGallery()}return}
+ if(e.ctrlKey||e.altKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
  const key=e.key;let target=null;
  if(key.toLowerCase()==="f"){e.preventDefault();togglePresentation();return}
  if(key.toLowerCase()==="o"){e.preventDefault();openGallery();return}
@@ -416,6 +530,11 @@ document.addEventListener("keydown",e=>{
 viewport.addEventListener("pointerdown",e=>{if(!presenting||e.pointerType==="mouse"||e.target.closest("a,button"))return;swipe={x:e.clientX,y:e.clientY,id:e.pointerId}});
 viewport.addEventListener("pointerup",e=>{if(!swipe||swipe.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;if(Math.abs(dx)>50&&Math.abs(dx)>1.3*Math.abs(dy))jump(active+(dx<0?1:-1))});
 viewport.addEventListener("pointercancel",()=>swipe=null);
+if(!("PointerEvent" in window)){
+ viewport.addEventListener("touchstart",e=>{if(presenting&&e.touches.length===1&&!e.target.closest("a,button"))swipe={x:e.touches[0].clientX,y:e.touches[0].clientY,id:e.touches[0].identifier}},{passive:true});
+ viewport.addEventListener("touchend",e=>{if(!swipe)return;const t=[...e.changedTouches].find(x=>x.identifier===swipe.id);if(!t)return;const dx=t.clientX-swipe.x,dy=t.clientY-swipe.y;swipe=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3)jump(active+(dx<0?1:-1))},{passive:true});
+ viewport.addEventListener("touchcancel",()=>swipe=null,{passive:true});
+}
 build();resize();
 if(typeof ResizeObserver==="function")new ResizeObserver(resize).observe(viewport);
 const start=readHash();
