@@ -3,74 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0812">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230b0812%27/%3E%3Cpath d=%27M16 3C18 10 22 14 29 16C22 18 18 22 16 29C14 22 10 18 3 16C10 14 14 10 16 3Z%27 fill=%27%23c6a4ff%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23000000%27/%3E%3Cpath d=%27M16 3C18 10 22 14 29 16C22 18 18 22 16 29C14 22 10 18 3 16C10 14 14 10 16 3Z%27 fill=%27%23ffffff%27/%3E%3C/svg%3E">
 <meta name="description" content="Школа Дела. Дизайн — портфолио и услуги">
 <title>Школа Дела. Дизайн — презентация</title>
 <link rel="preload" as="image" href="slides/slide-01.webp">
 <style>
-:root{color-scheme:dark;--bg:#0b0812;--panel:#161020;--border:#2b2336;--text:#f5f2fb;--muted:#a49bab;--purple:#bb9aff;--bar:68px;--ease:cubic-bezier(.2,.7,.2,1)}
+:root{color-scheme:dark;--bg:#000;--panel:#000;--border:#292929;--text:#fff;--muted:#9c9c9c;--bar:38px;--ease:cubic-bezier(.2,.7,.2,1)}
 *,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;width:100%;height:100%;background:var(--bg);overflow:hidden;color:var(--text);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
-button:focus-visible,a:focus-visible{outline:2px solid var(--purple);outline-offset:3px;border-radius:8px}
-button:disabled{opacity:.28;cursor:default}
+button:focus-visible,a:focus-visible{outline:1px solid #fff;outline-offset:2px;border-radius:3px}
+button:disabled{opacity:.3;cursor:default}
 .viewer{height:100%;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
-.viewport{position:relative;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#443957 #0b0812;background:radial-gradient(ellipse at 50% 45%,#1c1228 0,#0b0812 72%)}
+.viewport{position:relative;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#484848 #000;background:#000}
 .canvas-area{display:flex;align-items:center;justify-content:center;min-width:100%;min-height:100%}
-.slide{position:relative;flex:none;aspect-ratio:16/9;max-width:100%;width:min(100vw,177.78vh);background:#100a1c;overflow:visible;box-shadow:0 12px 55px #0005;isolation:isolate}
+.slide{position:relative;flex:none;aspect-ratio:16/9;max-width:100%;width:min(100vw,177.78vh);background:#000;overflow:visible;isolation:isolate}
 .slide img{display:block;position:absolute;width:100%;height:100%;inset:0;object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}
-.preview-img{filter:none}
-.slide-img{opacity:0;transition:opacity .16s linear}
-.slide-img.ready{opacity:1}
+.slide-img{visibility:hidden}
+.slide-img.ready{visibility:visible}
+.load-overlay{position:absolute;inset:0;z-index:4;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:16px}
+.load-spinner{width:24px;height:24px;border:2px solid #383838;border-top-color:#fff;border-radius:50%;animation:spin .85s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.load-message{color:#e0e0e0;font-size:clamp(12px,1.4vw,15px);font-weight:400;margin:0;line-height:1.45}
+.retry{font-size:12px;border:1px solid #555;border-radius:4px;padding:7px 12px;color:#fff}
+.retry:hover{background:#181818}
 .hotspots{position:absolute;inset:0;pointer-events:none;z-index:3}
 .hotspot{position:absolute;pointer-events:auto;border-radius:3px;text-decoration:none;outline-offset:1px}
 .hotspot:hover{box-shadow:inset 0 0 0 1px #ffffff49;background:#ffffff08}
-.hotspot:focus-visible{outline:2px solid #c8a9ff;outline-offset:2px}
-.progress{height:2px;position:relative;background:#251c31}
-.progress-fill{height:100%;background:#aa83ef;transition:width .2s var(--ease);width:6.6667%}
-.controls{padding:8px max(12px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#0e0a16;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;min-height:var(--bar);border-top:1px solid #221b2c}
-.brand{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand-mark{width:16px;height:16px;flex:none;color:#c6a4ff}
-.nav,.tools{display:flex;align-items:center;gap:6px}
-.tools{justify-content:flex-end}
-.btn{display:inline-grid;place-items:center;height:43px;min-width:43px;padding:0 10px;border-radius:10px;transition:background .15s}
-.btn:hover:not(:disabled){background:#261d32}
-.btn:active:not(:disabled){background:#342542}
-.btn svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.btn.count{min-width:86px;letter-spacing:.02em;font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;padding:0 12px}
-.btn.count:hover{background:#261d32}
-.btn.zoom-number{min-width:62px;font-variant-numeric:tabular-nums;font-size:12px;color:#b8aec5}
-.sep{height:22px;width:1px;background:var(--border);margin:0 3px}
-.prev,.next{background:#20182b}
-.next{color:#eee1ff;background:#3f2862}
-.next:hover:not(:disabled){background:#533785}
-.viewhint{font-size:11px;color:var(--muted)}
-.status{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#22192e;color:#f5f2fb;border:1px solid #453657;padding:10px 15px;border-radius:9px;z-index:20;box-shadow:0 8px 30px #0005;opacity:0;pointer-events:none;transition:opacity .15s;max-width:90vw;text-align:center}
+.hotspot:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.progress{height:1px;position:relative;background:#151515}
+.progress-fill{height:100%;background:#8c8c8c;transition:width .2s var(--ease);width:6.6667%}
+.controls{padding:3px max(8px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:#000;display:flex;align-items:center;justify-content:center;gap:8px;min-height:var(--bar)}
+.nav,.tools{display:flex;align-items:center;gap:2px}
+.nav::after{content:"";height:15px;width:1px;background:#303030;margin-left:6px}
+.btn{display:inline-grid;place-items:center;height:30px;min-width:30px;padding:0 5px;border-radius:4px;color:#dedede;transition:background .12s,color .12s}
+.btn:hover:not(:disabled),.btn:active:not(:disabled){background:#181818;color:#fff}
+.btn svg{width:15px;height:15px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.btn.count{min-width:54px;letter-spacing:.015em;font-variant-numeric:tabular-nums;font-weight:500;font-size:12px;padding:0 5px}
+.btn.zoom-number{min-width:43px;font-variant-numeric:tabular-nums;font-size:11px;color:#a8a8a8}
+.sep{height:15px;width:1px;background:#303030;margin:0 4px}
+.status{position:fixed;bottom:50px;left:50%;transform:translateX(-50%);background:#080808;color:#efefef;border:1px solid #393939;padding:7px 11px;border-radius:4px;z-index:20;opacity:0;pointer-events:none;transition:opacity .15s;max-width:90vw;text-align:center;font-size:12px}
 .status.show{opacity:1}
-dialog{color:var(--text);background:#161020;border:1px solid #3b2e4b;padding:0;border-radius:18px;width:min(1040px,calc(100% - 32px));max-height:calc(100% - 42px);box-shadow:0 28px 100px #0009;overflow:auto}
-dialog::backdrop{background:#07040cc9;backdrop-filter:blur(6px)}
-.gallery-head{position:sticky;top:0;z-index:5;background:#161020;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #2b2038}
-.gallery-head h2{margin:0;font-size:17px;font-weight:600}
-.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:18px;gap:15px}
-.thumb{display:block;text-align:left;background:#0a0710;border:1px solid #342840;padding:5px;border-radius:9px;min-width:0}
-.thumb img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:5px;background:#21172c}
-.thumb .caption{display:flex;gap:8px;align-items:center;padding:7px 4px 5px;color:#d7cedf;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.thumb .caption b{color:#b6a0d5;font-weight:600;font-variant-numeric:tabular-nums}
+dialog{color:var(--text);background:#080808;border:1px solid #373737;padding:0;border-radius:7px;width:min(1040px,calc(100% - 32px));max-height:calc(100% - 42px);box-shadow:0 28px 100px #0009;overflow:auto}
+dialog::backdrop{background:#000e}
+.gallery-head{position:sticky;top:0;z-index:5;background:#080808;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #262626}
+.gallery-head h2{margin:0;font-size:15px;font-weight:500}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px;gap:12px}
+.thumb{display:block;text-align:left;background:#000;border:1px solid #333;padding:4px;border-radius:5px;min-width:0}
+.thumb img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:2px;background:#000}
+.thumb .caption{display:flex;gap:8px;align-items:center;padding:6px 3px 4px;color:#ccc;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.thumb .caption b{color:#fff;font-weight:500;font-variant-numeric:tabular-nums}
 .thumb .caption span{overflow:hidden;text-overflow:ellipsis}
-.thumb[aria-current="true"]{border-color:#b695fa;box-shadow:0 0 0 1px #b695fa}
-.thumb:hover{background:#282034}
-.fullscreen .brand{visibility:hidden}
+.thumb[aria-current="true"]{border-color:#fff;box-shadow:0 0 0 1px #fff}
+.thumb:hover{background:#171717}
 :fullscreen .viewer{height:100vh}
-.focus-mode .brand{display:none}
-.noscript{position:fixed;bottom:72px;background:#161020;color:#fff;padding:10px;z-index:30}
+.noscript{position:fixed;bottom:45px;background:#000;color:#fff;padding:10px;z-index:30}
 @media(max-width:760px){
- .controls{grid-template-columns:auto 1fr;gap:6px;--bar:60px;padding:8px 10px max(8px,env(safe-area-inset-bottom))}
- .brand{display:none}.nav{justify-content:flex-start}.tools{gap:1px}.btn{min-width:38px;height:40px;padding:0 7px}.btn.count{min-width:70px}.btn.zoom-number{min-width:47px}
- .sep{margin:0 2px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:10px}.gallery-head{padding:12px}
+ .controls{--bar:44px;gap:5px;padding:3px max(4px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+ .nav,.tools{gap:1px}.btn{min-width:34px;height:36px;padding:0 4px}.btn.count{min-width:52px}.btn.zoom-number{min-width:40px}.sep{margin:0 2px}.nav::after{margin-left:3px}
+ .gallery{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:8px}.gallery-head{padding:10px 12px}.status{bottom:55px}
 }
-@media(max-width:390px){.btn{min-width:34px;padding:0 5px}.btn.count{min-width:63px}.btn.zoom-number{min-width:42px}.tools{gap:0}.nav{gap:3px}.sep{display:none}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:335px){.controls{gap:3px}.btn{min-width:29px}.btn.count{min-width:47px}.btn.zoom-number{min-width:38px}.sep{margin:0 1px}.nav::after{margin-left:1px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.load-spinner{animation:none}}
 </style>
 </head>
 <body>
@@ -78,16 +74,19 @@ dialog::backdrop{background:#07040cc9;backdrop-filter:blur(6px)}
   <div class="viewport" id="viewport" aria-label="Область просмотра презентации">
     <div class="canvas-area" id="canvas-area">
       <div class="slide" id="slide" role="group" aria-label="Слайд 1 из 15">
-        <img class="preview-img" id="placeholder" src="thumbs/slide-01.webp" alt="" aria-hidden="true">
-        <img class="slide-img ready" id="main-image" data-res="fhd" src="slides/slide-01.webp" alt="Школа Дела. Дизайн — обложка" fetchpriority="high" decoding="async" draggable="false">
+        <img class="slide-img" id="main-image" data-res="fhd" src="slides/slide-01.webp" alt="Школа Дела. Дизайн — обложка" fetchpriority="high" decoding="async" draggable="false">
         <div class="hotspots" id="hotspots"></div>
+        <div class="load-overlay" id="load-overlay">
+          <div class="load-spinner" id="load-spinner" aria-hidden="true"></div>
+          <p class="load-message" id="load-message" role="status" aria-live="polite">Слайд загружается, подождите.</p>
+          <button class="retry" id="retry" hidden>Повторить загрузку</button>
+        </div>
       </div>
     </div>
   </div>
   <div>
     <div class="progress" aria-hidden="true"><div class="progress-fill" id="progress"></div></div>
     <nav class="controls" aria-label="Управление презентацией">
-      <div class="brand" aria-hidden="true"><svg class="brand-mark" viewBox="0 0 32 32" fill="currentColor"><path d="M16 0C18 10 22 14 32 16C22 18 18 22 16 32C14 22 10 18 0 16C10 14 14 10 16 0Z"/></svg>Школа Дела. Дизайн</div>
       <div class="nav">
         <button class="btn prev" id="prev" title="Предыдущий слайд (←)" aria-label="Предыдущий слайд" disabled><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
         <button class="btn count" id="overview" title="Все слайды (O)" aria-label="Открыть список слайдов"><span id="counter">01 / 15</span></button>
@@ -108,7 +107,7 @@ dialog::backdrop{background:#07040cc9;backdrop-filter:blur(6px)}
  <div class="gallery" id="gallery"></div>
 </dialog>
 <div class="status" id="status" role="status" aria-live="polite"></div>
-<noscript><div class="noscript">Для перелистывания включите JavaScript в браузере.</div></noscript>
+<noscript><style>.load-overlay{display:none!important}.slide-img{visibility:visible}</style><div class="noscript">Для перелистывания включите JavaScript в браузере.</div></noscript>
 <script>
 "use strict";
 const slides=[
@@ -247,7 +246,7 @@ const slides=[
   }
 ];
 const $=id=>document.getElementById(id);
-const viewport=$("viewport"), canvas=$("canvas-area"), slide=$("slide"), placeholder=$("placeholder"), hotspots=$("hotspots"), dialog=$("gallery-dialog"), gallery=$("gallery");
+const viewport=$("viewport"), canvas=$("canvas-area"), slide=$("slide"), hotspots=$("hotspots"), dialog=$("gallery-dialog"), gallery=$("gallery");
 let index=0, zoom=1, baseWidth=0, activeImage=$("main-image"), loadToken=0, hdToken=-1, toastTimer=0, swipe=null;
 const preloads=new Map();
 const path=(i,hi=false)=>"slides/"+slides[i].file+(hi?"-4k":"")+".webp";
@@ -296,32 +295,59 @@ function warm(i){
  const im=new Image();im.decoding="async";im.fetchPriority="low";im.src=path(i);preloads.set(i,im);
  if(preloads.size>5)preloads.delete(preloads.keys().next().value)
 }
+function decodeImage(im){
+ // A loaded resource becomes visible only after the browser has decoded it.
+ if(typeof im.decode==="function")return im.decode();
+ if(im.complete)return im.naturalWidth>0?Promise.resolve():Promise.reject(new Error("image load failed"));
+ return new Promise((resolve,reject)=>{
+  im.addEventListener("load",resolve,{once:true});
+  im.addEventListener("error",reject,{once:true});
+ });
+}
+function showLoading(){
+ $("load-message").textContent="Слайд загружается, подождите.";
+ $("load-overlay").hidden=false;$("load-spinner").hidden=false;$("retry").hidden=true;
+ hotspots.replaceChildren();
+}
+function showLoadError(){
+ $("load-message").textContent="Не удалось загрузить слайд.";
+ $("load-overlay").hidden=false;$("load-spinner").hidden=true;$("retry").hidden=false;
+}
 function maybeHighRes(){
- // Display the full-HD layer first, then replace it only after the requested 4K file has decoded.
- if((slide.offsetWidth||baseWidth)*(window.devicePixelRatio||1)<=1920||!activeImage.complete||!activeImage.naturalWidth||activeImage.dataset.res==="4k"||hdToken===loadToken)return;
+ // Keep the readable full-HD slide visible during background 4K decoding.
+ if((slide.offsetWidth||baseWidth)*(window.devicePixelRatio||1)<=1920||!activeImage.classList.contains("ready")||activeImage.dataset.res==="4k"||hdToken===loadToken)return;
  const token=loadToken,i=index;hdToken=token;
  const hd=new Image();hd.className="slide-img ready";hd.id="main-image";hd.alt=slides[i].title;
  hd.dataset.res="4k";hd.draggable=false;hd.decoding="async";hd.fetchPriority="low";
- hd.onload=()=>{if(token!==loadToken||index!==i)return;activeImage.replaceWith(hd);activeImage=hd};
- hd.onerror=()=>{if(token===loadToken)hdToken=-1};
  hd.src=path(i,true);
+ decodeImage(hd).then(()=>{
+  if(token!==loadToken||index!==i)return;
+  activeImage.replaceWith(hd);activeImage=hd;
+ }).catch(()=>{if(token===loadToken)hdToken=-1});
 }
 function setSlide(i,opts={}){
  i=clamp(i,0,slides.length-1);
- const changed=i!==index;if(!changed&&!opts.initial)return;index=i;
- if(!opts.initial||i!==0||changed){
-  const token=++loadToken, old=activeImage;
-  placeholder.src=thumb(i);
-  activeImage=new Image();activeImage.className="slide-img";activeImage.id="main-image";
-  activeImage.alt=slides[i].title;activeImage.draggable=false;activeImage.decoding="async";activeImage.fetchPriority="high";activeImage.dataset.res="fhd";
-  activeImage.onload=()=>{if(token===loadToken){activeImage.classList.add("ready");maybeHighRes()}};
-  activeImage.onerror=()=>{if(token===loadToken)status("Не удалось загрузить слайд. Попробуйте обновить страницу.")};
-  activeImage.src=path(i);
-  old.replaceWith(activeImage);
-  if(activeImage.complete&&activeImage.naturalWidth)activeImage.classList.add("ready");
-  zoom=1;updateSize({center:true});
+ const changed=i!==index;if(!changed&&!opts.initial&&!opts.retry)return;index=i;
+ const token=++loadToken,old=activeImage;
+ showLoading();
+ const reuse=opts.initial&&i===0&&old.dataset.res==="fhd";
+ if(!reuse){
+  const im=new Image();im.className="slide-img";im.id="main-image";
+  im.alt=slides[i].title;im.draggable=false;im.decoding="async";im.fetchPriority="high";im.dataset.res="fhd";
+  im.src=path(i);
+  old.replaceWith(im);activeImage=im;
  }
- updateLinks(i);slide.setAttribute("aria-label","Слайд "+(i+1)+" из "+slides.length+": "+slides[i].title);
+ const im=activeImage;
+ im.classList.remove("ready");
+ decodeImage(im).then(()=>{
+  if(token!==loadToken||im!==activeImage)return;
+  im.classList.add("ready");$("load-overlay").hidden=true;
+  updateLinks(i);maybeHighRes();
+ }).catch(()=>{
+  if(token===loadToken&&im===activeImage)showLoadError();
+ });
+ zoom=1;updateSize({center:true});
+ slide.setAttribute("aria-label","Слайд "+(i+1)+" из "+slides.length+": "+slides[i].title);
  $("counter").textContent=num(i+1)+" / "+num(slides.length);
  $("prev").disabled=i===0;$("next").disabled=i===slides.length-1;
  $("progress").style.width=((i+1)/slides.length*100)+"%";
@@ -330,7 +356,7 @@ function setSlide(i,opts={}){
  for(const b of gallery.querySelectorAll("button[data-i]"))b.setAttribute("aria-current",Number(b.dataset.i)===i?"true":"false");
  window.setTimeout(()=>{if(i===index){warm(i+1);warm(i-1)}},200);
 }
-function setZoom(z){ const old=zoom;zoom=clamp(z,1,2.5);updateSize({center:old===1});if(old!==zoom&&zoom>1)status("Масштаб "+Math.round(zoom*100)+"%");}
+function setZoom(z){ const old=zoom;zoom=clamp(z,1,2.5);updateSize({center:old===1});}
 function openGallery(){
  if(!gallery.children.length){
   slides.forEach((s,i)=>{
@@ -352,7 +378,6 @@ async function toggleFullscreen(){
   if(el.requestFullscreen){await el.requestFullscreen();return}
   if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();return}
  }catch{}
- document.body.classList.toggle("focus-mode");
  status("Полноэкранный режим недоступен в этом браузере. Используйте режим просмотра в отдельной вкладке.");
 }
 $("prev").addEventListener("click",()=>setSlide(index-1));
@@ -366,7 +391,6 @@ $("zoom-reset").addEventListener("click",()=>setZoom(1));
 $("fullscreen").addEventListener("click",toggleFullscreen);
 function fullscreenChange(){
  const full=Boolean(document.fullscreenElement||document.webkitFullscreenElement);
- document.body.classList.toggle("fullscreen",full);
  $("fullscreen").setAttribute("aria-label",full?"Выйти из полноэкранного режима":"Полноэкранный режим");
  $("fs-icon").innerHTML=full?'<path d="M4 8h4V4m12 4h-4V4M4 16h4v4m12-4h-4v4"/>':'<path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/>';
  updateSize();
@@ -396,7 +420,7 @@ viewport.addEventListener("pointerup",e=>{
  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4)setSlide(index+(dx<0?1:-1));
 });
 viewport.addEventListener("pointercancel",()=>swipe=null);
-activeImage.addEventListener("load",maybeHighRes);
+$("retry").addEventListener("click",()=>setSlide(index,{retry:true}));
 const ro=new ResizeObserver(()=>updateSize());ro.observe(viewport);
 updateSize({center:true});
 setSlide(readHash(),{initial:true});
